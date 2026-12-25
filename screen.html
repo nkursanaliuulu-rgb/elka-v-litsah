@@ -69,6 +69,13 @@ body.final #final{opacity:1;transform:scale(1)}
 .lt{animation:tw var(--t) ease-in-out var(--dl) infinite}
 @keyframes starp{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
 #star{transform-box:fill-box;transform-origin:center;animation:starp 2.4s ease-in-out infinite}
+#lb{position:fixed;inset:0;z-index:999;background:rgba(3,8,28,.82);display:none;align-items:center;justify-content:center;flex-direction:column;cursor:zoom-out;backdrop-filter:blur(4px)}
+#lb.on{display:flex;animation:lbin .35s cubic-bezier(.3,1.4,.5,1)}
+#lb img{width:min(62vh,80vw);height:min(62vh,80vw);object-fit:cover;border-radius:50%;border:1.2vh solid #ffd24a;box-shadow:0 0 0 .6vh #c4142c,0 3vh 8vh rgba(0,0,0,.6)}
+#lb .ln{margin-top:3vh;font:900 6vh Rubik,Arial,sans-serif;color:#fff;text-shadow:0 .5vh 0 rgba(0,0,0,.5)}
+#lb .lh{position:absolute;bottom:3vh;font:500 1.8vh Rubik,Arial,sans-serif;color:#9fb3ff;opacity:.7}
+@keyframes lbin{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+.b{cursor:zoom-in;pointer-events:auto}
 </style>
 </head>
 <body>
@@ -249,6 +256,7 @@ function makeEl(g,mode,delay){
   e.innerHTML='<div class="sw"><div class="str"></div><div class="cap"></div><div class="ball"><img alt=""></div><div class="nm"></div></div>';
   e.querySelector('img').src=g.url;
   e.querySelector('.nm').textContent=g.name||'';
+  e.addEventListener('click',ev=>{ev.stopPropagation();lbOpen(g)});
   g.el=e;wrap.appendChild(e);
   return e;
 }
@@ -359,6 +367,12 @@ addEventListener('keydown',e=>{
   else if(k==='g'||k==='п')toggleFinal();
   else if(k==='n'||k==='т')newTree();
 });
+</script>
+<div id="lb" onclick="lbClose()"><img alt=""><div class="ln"></div><div class="lh">Esc или клик — закрыть</div></div>
+<script>
+function lbOpen(g){const L=document.getElementById('lb');L.querySelector('img').src=g.url;L.querySelector('.ln').textContent=g.name||'';L.classList.add('on');try{bell()}catch(e){}}
+function lbClose(){document.getElementById('lb').classList.remove('on')}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('lb').classList.contains('on')){e.stopImmediatePropagation();lbClose()}},true);
 </script>
 </body>
 </html>
