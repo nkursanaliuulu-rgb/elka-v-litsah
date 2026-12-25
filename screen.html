@@ -97,6 +97,7 @@ body.final #final{opacity:1;transform:scale(1)}
     <button id="bFull">Полный экран</button>
     <button id="bQr">Скрыть QR</button>
     <button id="bFinal">Финал</button>
+    <button id="bNew">🔄 Новая ёлка</button>
   </div>
 </div>
 
@@ -347,6 +348,8 @@ function toggleFinal(){
   confOn=on;if(on){burst(250);setTimeout(()=>burst(150),900);setTimeout(()=>{if(document.body.classList.contains('final'))confOn=true},1500)}
 }
 function toggleFull(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{})}
+function newTree(){if(!confirm('Начать новую ёлку? Экран станет пустым, QR поменяется. Старые селфи не пропадут, их можно скачать в админке по старому коду: '+EVENT))return;const d=new Date(),z=n=>String(n).padStart(2,'0');const code='elka-'+z(d.getDate())+z(d.getMonth()+1)+'-'+z(d.getHours())+z(d.getMinutes())+'-'+Math.random().toString(36).slice(2,5);const u=new URL(location.href);u.searchParams.set('e',code);location.href=u.toString()}
+$('bNew').onclick=newTree;
 $('bFull').onclick=toggleFull;$('bQr').onclick=toggleQr;$('bFinal').onclick=toggleFinal;
 addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey)return;
@@ -354,6 +357,7 @@ addEventListener('keydown',e=>{
   if(k==='f'||k==='а')toggleFull();
   else if(k==='q'||k==='й')toggleQr();
   else if(k==='g'||k==='п')toggleFinal();
+  else if(k==='n'||k==='т')newTree();
 });
 </script>
 </body>
