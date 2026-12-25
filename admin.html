@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ёлка в лицах — ведущему</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:'Rubik',system-ui,sans-serif;background:#0c1a45;color:#fff;min-height:100vh;display:flex;justify-content:center;padding:24px 16px}
+.card{width:100%;max-width:640px}
+h1{margin:0 0 6px;font-size:32px;font-weight:800;color:#ffc83d}
+p.sub{margin:0 0 22px;color:#b8cdf5}
+label{display:block;font-weight:600;margin:14px 0 6px}
+input{width:100%;font:500 20px 'Rubik',sans-serif;padding:14px 16px;border-radius:12px;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;outline:0}
+input:focus{border-color:#ffc83d}
+.hint{font-size:14px;color:#8fa6d8;margin-top:6px}
+.box{margin-top:12px;background:rgba(255,255,255,.07);border-radius:14px;padding:14px 16px}
+.box a{color:#9fd0ff;word-break:break-all;font-weight:500}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
+button{font:700 18px 'Rubik',sans-serif;padding:13px 20px;border-radius:12px;border:0;cursor:pointer;color:#3a2300;background:linear-gradient(180deg,#ffd964,#f0a416)}
+button.sm{font-size:15px;padding:8px 14px;background:#2a4590;color:#fff}
+button[disabled]{opacity:.6}
+#st{margin-top:12px;color:#cfe0ff;min-height:24px}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>🎄 Ёлка в лицах</h1>
+  <p class="sub">Панель ведущего</p>
+  <label for="code">Код праздника</label>
+  <input id="code" value="party1" maxlength="40" autocapitalize="off" autocomplete="off" spellcheck="false">
+  <div class="hint">Только латиница, цифры и дефис, например party1</div>
+  <div class="box">
+    <div><b>Экран (ноутбук / проектор):</b><br><a id="lScreen" target="_blank"></a></div>
+    <div class="row"><button class="sm" data-copy="lScreen">Скопировать</button></div>
+  </div>
+  <div class="box">
+    <div><b>Страница гостя (с этой ссылки QR):</b><br><a id="lGuest" target="_blank"></a></div>
+    <div class="row"><button class="sm" data-copy="lGuest">Скопировать</button></div>
+  </div>
+  <div class="box">
+    <div id="cnt">Селфи: …</div>
+    <div class="row"><button id="zipBtn">Скачать все селфи архивом (ZIP)</button></div>
+    <div id="st"></div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script>
+const SB_URL='https://pxkqsapnjphofiktrzes.supabase.co';
+const SB_KEY='sb_publishable_SZ4yZkWnImwGW6wJpXi2Ow_cGaVbdNL';
+const sb=supabase.createClient(SB_URL,SB_KEY);
+const $=id=>document.getElementById(id);
+const q=(new URLSearchParams(location.search).get('e')||'').toLowerCase();
+if(/^[a-z0-9-]{1,40}$/.test(q))$('code').value=q;
+const base=new URL('.',location.href).href;
+const code=()=>{const c=$('code').value.toLowerCase().trim();return /^[a-z0-9-]{1,40}$/.test(c)?c:null};
+let tm;
+async function refresh(){
+  const c=code();
+  if(!c){$('lScreen').textContent=$('lGuest').textContent='';$('lScreen').removeAttribute('href');$('lGuest').removeAttribute('href');$('cnt').textContent='Введите код праздника';return}
+  $('lScreen').href=$('lScreen').textContent=`${base}screen.html?e=${c}`;
+  $('lGuest').href=$('lGuest').textContent=`${base}index.html?e=${c}`;
+  const {count,error}=await sb.from('elka_selfies').select('*',{count:'exact',head:true}).eq('event',c);
+  $('cnt').textContent=error?'Не удалось узнать число селфи':`Селфи на этом празднике: ${count}`;
+}
+$('code').addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(refresh,300)});
+document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{
+  const t=$(b.dataset.copy).textContent;try{await navigator.clipboard.writeText(t);b.textContent='Скопировано ✓'}catch(e){b.textContent='Выделите и скопируйте вручную'}setTimeout(()=>b.textContent='Скопировать',1800)});
+$('zipBtn').onclick=async()=>{
+  const c=code();if(!c){$('st').textContent='Сначала введите код праздника';return}
+  const btn=$('zipBtn');btn.disabled=true;$('st').textContent='Собираю список…';
+  try{
+    const {data,error}=await sb.from('elka_selfies').select('name,path,created_at').eq('event',c).order('created_at').range(0,4999);
+    if(error)throw error;
+    if(!data.length){$('st').textContent='Пока нет ни одного селфи';return}
+    const zip=new JSZip();let ok=0,csv='file,name,time\n';
+    for(let i=0;i<data.length;i++){
+      const r=data[i];$('st').textContent=`Скачиваю ${i+1} из ${data.length}…`;
+      try{
+        const res=await fetch(`${SB_URL}/storage/v1/object/public/elka/${r.path}`);
+        if(!res.ok)throw new Error(res.status);
+        const fn=String(i+1).padStart(3,'0')+'-'+r.path.split('/')[1];
+        zip.file(fn,await res.blob());ok++;
+        csv+=`${fn},"${(r.name||'').replace(/"/g,'""')}",${r.created_at}\n`;
+      }catch(e){console.warn(e)}
+    }
+    zip.file('names.csv','﻿'+csv);
+    $('st').textContent='Упаковываю архив…';
+    const blob=await zip.generateAsync({type:'blob'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`elka-${c}.zip`;document.body.appendChild(a);a.click();a.remove();
+    $('st').textContent=`Готово: ${ok} из ${data.length} фото в архиве`;
+  }catch(e){console.error(e);$('st').textContent='Не получилось собрать архив. Проверьте интернет и повторите.'}
+  finally{btn.disabled=false}
+};
+refresh();
+</script>
+</body>
+</html>

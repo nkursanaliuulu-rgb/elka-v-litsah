@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ёлка в лицах</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{font-family:'Rubik',system-ui,sans-serif;color:#fff;background:radial-gradient(120% 90% at 50% 0%,#1d3a7a 0%,#0c1a45 55%,#060d2a 100%);min-height:100dvh;overflow-x:hidden}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+main{position:relative;z-index:1;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 22px calc(28px + env(safe-area-inset-bottom));text-align:center;gap:18px}
+.logo{font-size:64px;line-height:1;filter:drop-shadow(0 0 18px rgba(255,210,90,.6))}
+h1{margin:0;font-size:40px;font-weight:800;letter-spacing:.5px;background:linear-gradient(180deg,#fff3c4,#ffc83d 60%,#f29a1c);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{margin:0;font-size:19px;line-height:1.35;color:#cfe0ff;max-width:340px}
+.btn{display:block;width:100%;max-width:360px;border:0;border-radius:22px;padding:22px 18px;font:700 24px/1.1 'Rubik',sans-serif;color:#fff;cursor:pointer;text-align:center;background:linear-gradient(180deg,#ff4d5e,#d3162d);box-shadow:0 8px 0 #8d0b1c,0 16px 30px rgba(0,0,0,.4);transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(5px);box-shadow:0 3px 0 #8d0b1c,0 8px 16px rgba(0,0,0,.4)}
+.btn.gold{background:linear-gradient(180deg,#ffd964,#f0a416);color:#3a2300;box-shadow:0 8px 0 #a56a07,0 16px 30px rgba(0,0,0,.4)}
+.btn.gold:active{box-shadow:0 3px 0 #a56a07,0 8px 16px rgba(0,0,0,.4)}
+.btn[disabled]{opacity:.6;pointer-events:none}
+.link{background:none;border:0;color:#9fc0ff;font:500 17px 'Rubik',sans-serif;text-decoration:underline;padding:8px;cursor:pointer}
+input[type=text]{width:100%;max-width:360px;border-radius:16px;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;font:500 20px 'Rubik',sans-serif;padding:16px 18px;text-align:center;outline:0}
+input[type=text]::placeholder{color:#9db4e6}
+input[type=text]:focus{border-color:#ffc83d}
+.preview{width:min(62vw,260px);aspect-ratio:1;border-radius:50%;border:7px solid #ffc83d;box-shadow:0 0 0 4px #d3162d,0 0 40px rgba(255,200,60,.5);overflow:hidden;background:#0b1a46}
+.preview img{width:100%;height:100%;object-fit:cover;display:block}
+.err{min-height:24px;color:#ffb3bb;font-size:17px;font-weight:500;margin:0;max-width:340px}
+.hidden{display:none!important}
+.done .big{font-size:26px;font-weight:700;line-height:1.3;max-width:340px;margin:0}
+.spin{display:inline-block;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<main>
+  <section id="start" style="display:contents">
+    <div class="logo">🎄</div>
+    <h1>Ёлка в лицах</h1>
+    <p class="lead">Сделайте селфи, и ваше лицо засияет шариком на большой ёлке!</p>
+    <label class="btn" for="file" id="pick">📸 Сделать селфи</label>
+  </section>
+
+  <section id="review" class="hidden" style="display:contents">
+    <div class="preview"><img id="pv" alt="Ваше фото"></div>
+    <input type="text" id="nm" maxlength="30" placeholder="Как вас зовут?" autocomplete="given-name" enterkeyhint="done">
+    <p class="err" id="err" role="alert"></p>
+    <button class="btn gold" id="send">Повесить на ёлку 🎄</button>
+    <label class="link" for="file">Переснять</label>
+  </section>
+
+  <section id="ok" class="hidden done" style="display:contents">
+    <div class="logo">✨</div>
+    <p class="big">Ваш шарик уже на ёлке!<br>Найдите себя на экране ✨</p>
+    <label class="btn" for="file" style="max-width:320px">Ещё одно фото</label>
+  </section>
+
+  <input type="file" id="file" accept="image/*" capture="user" hidden>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SB_URL='https://pxkqsapnjphofiktrzes.supabase.co';
+const SB_KEY='sb_publishable_SZ4yZkWnImwGW6wJpXi2Ow_cGaVbdNL';
+const sb=supabase.createClient(SB_URL,SB_KEY);
+
+const EVENT=(()=>{const e=(new URLSearchParams(location.search).get('e')||'').toLowerCase().trim();return /^[a-z0-9-]{1,40}$/.test(e)?e:'party1'})();
+const $=id=>document.getElementById(id);
+const show=name=>{for(const s of ['start','review','ok']){const el=$(s);el.classList.toggle('hidden',s!==name)}};
+
+let blob=null, pendingPath=null, uploaded=false, busy=false;
+
+/* --- фото: квадрат 600x600 по центру, учёт поворота EXIF --- */
+async function toSquare(file){
+  let src,w,h;
+  try{
+    src=await createImageBitmap(file,{imageOrientation:'from-image'});w=src.width;h=src.height;
+  }catch(e){
+    src=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)});
+    w=src.naturalWidth;h=src.naturalHeight;
+  }
+  const s=Math.min(w,h), sx=(w-s)/2, sy=(h-s)/2;
+  const c=document.createElement('canvas');c.width=c.height=600;
+  const g=c.getContext('2d');g.imageSmoothingQuality='high';
+  g.drawImage(src,sx,sy,s,s,0,0,600,600);
+  if(src.close)src.close();
+  return await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('blob')),'image/jpeg',0.8));
+}
+
+$('file').addEventListener('change',async ev=>{
+  const f=ev.target.files[0];ev.target.value='';
+  if(!f)return;
+  $('err').textContent='';
+  try{
+    blob=await toSquare(f);
+  }catch(e){
+    show('start');alert('Не удалось открыть фото. Попробуйте ещё раз.');return;
+  }
+  pendingPath=null;uploaded=false;
+  const old=$('pv').src;if(old&&old.startsWith('blob:'))URL.revokeObjectURL(old);
+  $('pv').src=URL.createObjectURL(blob);
+  show('review');$('review').style.display='contents';
+});
+
+function friendly(e){
+  if(!navigator.onLine)return 'Нет интернета, попробуйте ещё раз';
+  const m=String((e&&e.message)||e||'');
+  if(/fetch|network|load failed|timeout/i.test(m))return 'Нет интернета, попробуйте ещё раз';
+  return 'Что-то пошло не так, попробуйте ещё раз';
+}
+
+$('send').addEventListener('click',async()=>{
+  if(busy||!blob)return;
+  busy=true;const btn=$('send');btn.disabled=true;btn.innerHTML='<span class="spin">🎄</span> Вешаю шарик…';$('err').textContent='';
+  try{
+    if(!pendingPath)pendingPath=`${EVENT}/${crypto.randomUUID()}.jpg`;
+    if(!uploaded){
+      const {error}=await sb.storage.from('elka').upload(pendingPath,blob,{contentType:'image/jpeg',upsert:false});
+      if(error&&!/exists|duplicate/i.test(error.message))throw error;
+      uploaded=true;
+    }
+    const name=$('nm').value.trim().slice(0,30)||null;
+    const {error:e2}=await sb.from('elka_selfies').insert({event:EVENT,name,path:pendingPath});
+    if(e2)throw e2;
+    blob=null;pendingPath=null;uploaded=false;
+    show('ok');$('ok').style.display='contents';
+  }catch(e){
+    console.error(e);
+    $('err').textContent=friendly(e);
+  }finally{
+    busy=false;btn.disabled=false;btn.textContent='Повесить на ёлку 🎄';
+  }
+});
+
+/* --- снег --- */
+(()=>{
+  const c=$('snow'),g=c.getContext('2d');let W,H,f=[];
+  const rs=()=>{W=c.width=innerWidth;H=c.height=innerHeight};rs();addEventListener('resize',rs);
+  for(let i=0;i<70;i++)f.push({x:Math.random()*W,y:Math.random()*H,r:1+Math.random()*2.6,v:.4+Math.random()*1.0,p:Math.random()*6});
+  (function t(){g.clearRect(0,0,W,H);g.fillStyle='rgba(255,255,255,.8)';
+    for(const s of f){s.y+=s.v;s.p+=.015;s.x+=Math.sin(s.p)*.4;if(s.y>H+5){s.y=-5;s.x=Math.random()*W}
+      g.beginPath();g.arc(s.x,s.y,s.r,0,7);g.fill()}
+    requestAnimationFrame(t)})();
+})();
+</script>
+</body>
+</html>
