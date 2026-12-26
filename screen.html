@@ -374,5 +374,45 @@ function lbOpen(g){const L=document.getElementById('lb');L.querySelector('img').
 function lbClose(){document.getElementById('lb').classList.remove('on')}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('lb').classList.contains('on')){e.stopImmediatePropagation();lbClose()}},true);
 </script>
+<!-- vtoroy-ekran:start -->
+<style>
+#ve-btn{position:fixed;right:12px;top:12px;z-index:2147483646;font:600 13px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#fff;background:rgba(20,20,30,.6);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:8px 13px;cursor:pointer;backdrop-filter:blur(6px);box-shadow:0 4px 18px rgba(0,0,0,.35);transition:opacity .3s}
+#ve-btn:hover{background:rgba(40,40,60,.92)}
+#ve-btn.ve-hide{opacity:0;pointer-events:none}
+#ve-tip{position:fixed;right:12px;top:52px;z-index:2147483647;max-width:380px;font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#111;background:#fff;border-radius:14px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.4);display:none}
+#ve-tip b{display:block;margin-bottom:6px}
+#ve-tip kbd{background:#eee;border:1px solid #ccc;border-radius:5px;padding:1px 6px;font:600 13px system-ui}
+#ve-tip .ve-x{float:right;cursor:pointer;color:#888;font-size:18px;margin:-4px -4px 0 8px}
+#ve-btn{right:auto;left:12px}#ve-tip{right:auto;left:12px}
+</style>
+<button id="ve-btn" type="button" title="Открыть конкурс на весь экран на проекторе или ТВ (HDMI)">🖥 На второй экран</button>
+<div id="ve-tip"></div>
+<script>
+(function(){
+  var btn=document.getElementById('ve-btn'), tip=document.getElementById('ve-tip'), idle;
+  function showTip(html){tip.innerHTML='<span class="ve-x" onclick="this.parentNode.style.display=\'none\'">✕</span>'+html;tip.style.display='block';clearTimeout(tip._t);tip._t=setTimeout(function(){tip.style.display='none'},15000);}
+  var manual='<b>Как вывести на проектор</b>1. Подключите HDMI, нажмите <kbd>Win</kbd>+<kbd>P</kbd> и выберите «Расширить».<br>2. Перенесите это окно на второй экран: <kbd>Win</kbd>+<kbd>Shift</kbd>+<kbd>→</kbd>.<br>3. Нажмите <kbd>F11</kbd> — конкурс на весь экран. Выход — <kbd>Esc</kbd>.';
+  async function go(){
+    tip.style.display='none';
+    if(document.fullscreenElement){document.exitFullscreen();return;}
+    if('getScreenDetails' in window){
+      try{
+        var sd=await window.getScreenDetails();
+        var other=sd.screens.find(function(s){return s!==sd.currentScreen;})||sd.screens.find(function(s){return !s.isPrimary;});
+        if(other){await document.documentElement.requestFullscreen({screen:other});return;}
+        showTip('<b>Второй экран не найден</b>Подключите HDMI, нажмите <kbd>Win</kbd>+<kbd>P</kbd> → «Расширить» и нажмите кнопку ещё раз.');return;
+      }catch(e){
+        showTip('<b>Нужно разрешение</b>Браузер спросит «Управление окнами» — нажмите «Разрешить» и снова нажмите кнопку.<br><br>'+manual);return;
+      }
+    }
+    showTip(manual);
+  }
+  btn.addEventListener('click',go);
+  function upd(){btn.textContent=document.fullscreenElement?'✕ Выйти из полного экрана':'🖥 На второй экран';btn.classList.toggle('ve-hide',!!document.fullscreenElement);}
+  document.addEventListener('fullscreenchange',upd);
+  document.addEventListener('mousemove',function(){if(!document.fullscreenElement)return;btn.classList.remove('ve-hide');clearTimeout(idle);idle=setTimeout(function(){btn.classList.add('ve-hide')},2500);});
+})();
+</script>
+<!-- vtoroy-ekran:end -->
 </body>
 </html>
